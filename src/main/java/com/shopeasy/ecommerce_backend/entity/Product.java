@@ -1,6 +1,7 @@
 package com.shopeasy.ecommerce_backend.entity;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.*;
 
 import java.math.BigDecimal;
 
@@ -11,9 +12,14 @@ public class Product {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+
+    @NotBlank(message = "Product name is required")
+    @Size(min = 3, message = "Name must be at least 3 characters")
     @Column(nullable = false)
     private String name;
 
+    @NotNull(message = "Price is required")
+    @DecimalMin(value = "1", message = "Price must be at least 1")
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal price;
 
@@ -23,8 +29,15 @@ public class Product {
     private String image;
     private Double rating;
     private Integer reviews;
+
+    @NotBlank(message = "Category is required")
     private String category;
+
+    @NotBlank(message = "Brand is required")
     private String brand;
+
+    @NotNull(message = "Stock is required")
+    @Min(value = 0, message = "Stock can not be negative")
     private Integer stock;
 
     public Double getRating() {
