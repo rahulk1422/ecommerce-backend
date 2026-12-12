@@ -27,4 +27,8 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, String>> handleBadRequest(BadRequestException ex) {
         return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
     }
+    @ExceptionHandler(NotFoundException.class)
+    public ResponseEntity<Map<String, String>> handleNotFound(NotFoundException ex) {
+        return ResponseEntity.status(404).body(Map.of("message", ex.getMessage()));
+    }
 }

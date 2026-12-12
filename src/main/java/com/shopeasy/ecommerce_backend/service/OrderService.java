@@ -8,6 +8,8 @@ import com.shopeasy.ecommerce_backend.repository.ProductRepository;
 import com.shopeasy.ecommerce_backend.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.shopeasy.ecommerce_backend.exception.NotFoundException;
+import java.util.Optional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -96,6 +98,53 @@ public class OrderService {
             result.add(toResponse(order));
         }
         return result;
+    }
+
+    @Transactional(readOnly = true)
+    public List<OrderResponse> getAllOrders() {
+        List<OrderResponse> result = new ArrayList<>();
+
+        for (Order order : orderRepository.findAllByOrderByCreatedAtDesc()) {
+            result.add(toResponse(order));
+        }
+        return result;
+    }
+
+    @Transactional
+    public OrderResponse updateStatus(Long id, OrderStatus newStatus) {
+        Order order = orderRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Order not found"));
+
+        OrderStatus current = order.getStatus();
+
+        if (current == OrderStatus.DELIVERED || current == OrderStatus.CANCELLED) {
+            throw new BadRequestException(
+                    "A " + current.name().toLowerCase() + " order cannot be changed");
+        }
+
+        if (newStatus == OrderStatus.CANCELLED && current == OrderStatus.SHIPPED) {
+            throw new BadRequestException("A shipped order cannot be cancelled");
+        }
+
+        if (newStatus != OrderStatus.CANCELLED && newStatus.ordinal() <= current.ordinal()) {
+            throw new BadRequestException("Order status cannot go backwards");
+        }
+
+        // Cancel hua to stock wapas daalo
+        if (newStatus == OrderStatus.CANCELLED) {
+            for (OrderItem item : order.getItems()) {
+                Optional<Product> product = productRepository.findById(item.getProductId());
+
+                if (product.isPresent()) {
+                    Product p = product.get();
+                    p.setStock(p.getStock() + item.getQuantity());
+                    productRepository.save(p);
+                }
+            }
+        }
+
+        order.setStatus(newStatus);
+        return toResponse(orderRepository.save(order));
     }
 
     private OrderResponse toResponse(Order order) {
